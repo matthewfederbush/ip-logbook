@@ -772,10 +772,10 @@ textarea.enc-input{line-height:1.5;padding-bottom:12px;}
 <div class="toast" id="toast"></div>
 
 <script>
-const APPS_SCRIPT_CODE = `// IP Logbook — Google Apps Script v3
+const APPS_SCRIPT_CODE = `// IP Logbook — Google Apps Script v4
 // Deploy as Web App: Execute as Me, Anyone can access.
 // Updating: Deploy -> Manage deployments -> edit -> New version (keeps same URL).
-var SCRIPT_VERSION = 3;
+var SCRIPT_VERSION = 4;
 var SPREADSHEET_ID = '1RIwfPwLn0eodjHM2ZnX5lBcYIkfQYbNMe01XFdSREfo'; // pinned: syncs can never land in a same-named copy
 var HEADERS = ['Encounter ID','Date','Initials','MRN','Procedure','Category','Attending','Location','Role','Outcome','Notes','Logged At'];
 var CATEGORY_SHEETS = ['Bronchoscopy','Airway','Airway Management','Pleural'];
@@ -827,15 +827,22 @@ function lastDataRow(sh) {
   return 0;
 }
 
+function safeCell(v) {
+  v = (v === null || v === undefined) ? '' : String(v);
+  // Apostrophe-escape values Sheets would parse as formulas, and numeric
+  // strings with leading zeros (MRNs) that would lose them.
+  if (/^[=+\-@]/.test(v) || /^0\d/.test(v)) return "'" + v;
+  return v;
+}
 function rowArray(r) {
-  return [r.encounterId||'', r.date||'', r.initials||'', r.mrn||'', r.procedure||'', r.category||'', r.attending||'', r.location||'', r.role||'', r.outcome||'', r.notes||'', r.loggedAt||''];
+  return [r.encounterId, r.date, r.initials, r.mrn, r.procedure, r.category, r.attending, r.location, r.role, r.outcome, r.notes, r.loggedAt].map(safeCell);
 }
 
 function getOrCreateSheet(ss, name) {
   var sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
   if (lastDataRow(sh) === 0) {
-    sh.getRange(1,1,1,HEADERS.length).setNumberFormat('@').setValues([HEADERS]);
+    sh.getRange(1,1,1,HEADERS.length).setValues([HEADERS]);
     sh.setFrozenRows(1);
     sh.getRange(1,1,1,HEADERS.length).setFontWeight('bold');
   }
@@ -859,9 +866,9 @@ function appendToSheet(sh, rows) {
     return true;
   });
   if (fresh.length) {
-    // Plain-text format first: prevents formula injection (=, +, @) and
-    // stops MRNs losing leading zeros / dates being coerced.
-    sh.getRange(last + 1, 1, fresh.length, HEADERS.length).setNumberFormat('@').setValues(fresh);
+    // Formula-like values are apostrophe-escaped in rowArray instead of
+    // setting a text number format (typed columns reject that).
+    sh.getRange(last + 1, 1, fresh.length, HEADERS.length).setValues(fresh);
   }
   return fresh.length;
 }
@@ -887,7 +894,7 @@ function deleteFromSheet(sh, encounterId) {
   var removed = data.length - kept.length;
   if (!removed) return 0;
   sh.getRange(1, 1, last, HEADERS.length).clearContent();
-  sh.getRange(1, 1, kept.length, HEADERS.length).setNumberFormat('@').setValues(kept);
+  sh.getRange(1, 1, kept.length, HEADERS.length).setValues(kept);
   return removed;
 }
 
@@ -912,7 +919,7 @@ function writeSheet(ss, name, arrays) {
   var sh = getOrCreateSheet(ss, name);
   sh.getRange(1, 1, sh.getMaxRows(), HEADERS.length).clearContent();
   var all = [HEADERS].concat(arrays);
-  sh.getRange(1, 1, all.length, HEADERS.length).setNumberFormat('@').setValues(all);
+  sh.getRange(1, 1, all.length, HEADERS.length).setValues(all);
   sh.setFrozenRows(1);
   sh.getRange(1,1,1,HEADERS.length).setFontWeight('bold');
 }
@@ -1322,7 +1329,7 @@ async function testConnection() {
   try {
     const json = JSON.parse(await fetchTextWithTimeout(settings.appsScriptUrl, { method: 'GET' }, 20000));
     if (json.status === 'ok') {
-      status.textContent = `✓ Connected — Apps Script v${json.version || '?'}${json.spreadsheet ? ' → ' + json.spreadsheet : ''}${json.version >= 3 ? '' : ' (old version: paste the new script and deploy a new version)'}`;
+      status.textContent = `✓ Connected — Apps Script v${json.version || '?'}${json.spreadsheet ? ' → ' + json.spreadsheet : ''}${json.version >= 4 ? '' : ' (old version: paste the new script and deploy a new version)'}`;
     } else status.textContent = 'Unexpected response: ' + JSON.stringify(json).slice(0, 120);
   } catch(e) {
     status.textContent = '✗ Could not reach the script. Check the URL ends in /exec and access is set to Anyone.';
