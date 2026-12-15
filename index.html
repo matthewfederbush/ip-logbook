@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<link rel="apple-touch-icon" href="icon.png"/>
+<meta name="apple-mobile-web-app-title" content="IP Logbook"/>
+<title>IP Logbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<style>
+:root {
+  --bg:#f7f6f2; --surface:#ffffff; --surface2:#f9f8f5; --surface3:#f0ede8;
+  --border:rgba(40,37,29,0.13); --divider:#e4e1db;
+  --text:#28251d; --muted:#7a7974; --faint:#bab9b4;
+  --primary:#01696f; --primary-h:#0c4e54; --primary-tint:rgba(1,105,111,0.1);
+  --error:#c0392b; --success:#437a22; --warn:#964219;
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-full:999px;
+  --sh:0 1px 3px rgba(0,0,0,0.07),0 2px 8px rgba(0,0,0,0.05);
+  --sh-md:0 4px 16px rgba(0,0,0,0.1),0 2px 6px rgba(0,0,0,0.06);
+}
+[data-theme="dark"] {
+  --bg:#171614; --surface:#1c1b19; --surface2:#222120; --surface3:#2a2927;
+  --border:rgba(255,255,255,0.1); --divider:#2e2d2b;
+  --text:#d0cfcd; --muted:#7a7876; --faint:#4e4d4b;
+  --primary:#4f98a3; --primary-h:#3a8590; --primary-tint:rgba(79,152,163,0.13);
+  --sh:0 1px 3px rgba(0,0,0,0.3),0 2px 8px rgba(0,0,0,0.2);
+  --sh-md:0 4px 16px rgba(0,0,0,0.4),0 2px 6px rgba(0,0,0,0.25);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{height:100%;-webkit-text-size-adjust:none;text-size-adjust:none;}
+body{min-height:100dvh;font-family:'Inter',system-ui,sans-serif;font-size:16px;line-height:1.55;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;}
+input,select,textarea,button{font:inherit;color:inherit;}
+button{cursor:pointer;background:none;border:none;}
+img,svg{display:block;max-width:100%;}
+
+.topbar{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--border);padding-top:env(safe-area-inset-top,0px);}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;gap:12px;}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.app-title{font-size:18px;font-weight:700;line-height:1;}
+.topbar-actions{display:flex;gap:8px;align-items:center;}
+.icon-btn{width:40px;height:40px;border-radius:var(--r-full);border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
+.icon-btn:active{background:var(--surface3);}
+
+.content{padding:24px 16px 120px;max-width:860px;margin:0 auto;width:100%;}
+.screen{display:none;}.screen.active{display:block;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--sh);padding:20px;margin-bottom:16px;}
+.card-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:16px;}
+
+.repeat-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--r-full);border:1.5px solid var(--primary);background:var(--primary-tint);color:var(--primary);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 0.15s,transform 0.1s;white-space:nowrap;}
+.repeat-btn:active{background:var(--primary);color:#fff;transform:scale(0.97);}
+.section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px;}
+.section-title{font-size:20px;font-weight:700;}
+.section-sub{font-size:13px;color:var(--muted);margin-top:3px;}
+
+.field{margin-bottom:16px;}
+.field:last-child{margin-bottom:0;}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:5px;}
+.opt{font-weight:400;color:var(--muted);}
+input[type="text"],input[type="date"],select,textarea{
+  width:100%;padding:11px 13px;border:1.5px solid var(--border);
+  border-radius:var(--r-md);background:var(--surface2);color:var(--text);
+  font-size:16px;min-height:48px;-webkit-appearance:none;appearance:none;
+  transition:border-color 0.15s,box-shadow 0.15s;
+}
+input[type="text"]:focus,input[type="date"]:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-tint);
+}
+select{background-image:url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a7974' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;}
+textarea{min-height:88px;resize:vertical;line-height:1.5;}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:11px 20px;border-radius:var(--r-full);font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.15s;border:none;white-space:nowrap;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:active{background:var(--primary-h);transform:scale(0.97);}
+.btn-sm{padding:8px 16px;font-size:13px;border:1.5px solid var(--border);background:var(--surface);border-radius:var(--r-full);}
+.btn-sm:active{background:var(--surface3);}
+.btn-danger{border-color:var(--error);color:var(--error);}
+.btn-success{background:var(--success);color:#fff;border:none;}
+
+/* Encounter form — squared grid layout */
+.enc-form{display:flex;flex-direction:column;border-top:1px solid var(--divider);margin-top:10px;}
+.enc-row{display:flex;border-bottom:1px solid var(--divider);}
+.enc-row-last{border-bottom:none;}
+.enc-field{flex:1;display:flex;flex-direction:column;border-right:1px solid var(--divider);min-width:0;}
+.enc-field:last-child{border-right:none;}
+.enc-field-wide{flex:2;}
+.enc-field-full{flex:1;}
+.enc-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);padding:8px 12px 3px;}
+.enc-label .opt{font-weight:400;text-transform:none;letter-spacing:0;}
+.enc-input{width:100%;border:none;border-radius:0;background:var(--surface2);color:var(--text);font-size:15px;padding:6px 12px 10px;min-height:0;-webkit-appearance:none;appearance:none;outline:none;box-shadow:none;resize:none;}
+.enc-input:focus{background:var(--primary-tint);color:var(--text);}
+select.enc-input{background-image:url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237a7974' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:26px;}
+textarea.enc-input{line-height:1.5;padding-bottom:12px;}
+
+/* Edit modal */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-sheet{background:var(--surface);border-radius:var(--r-xl) var(--r-xl) 0 0;width:100%;max-width:600px;max-height:90dvh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform 0.25s cubic-bezier(0.32,0.72,0,1);}
+.modal-overlay.open .modal-sheet{transform:translateY(0);}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 12px;border-bottom:1px solid var(--divider);flex-shrink:0;}
+.modal-title{font-size:17px;font-weight:700;}
+.modal-close{width:32px;height:32px;border-radius:var(--r-full);background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted);}
+.modal-body{overflow-y:auto;flex:1;}
+.modal-footer{display:flex;gap:10px;padding:16px 20px;padding-bottom:calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--divider);flex-shrink:0;}
+.modal-footer .btn{flex:1;justify-content:center;}
+.log-edit-btn{color:var(--primary);border-color:var(--primary);background:var(--primary-tint);}
+
+/* Proc selection */
+.proc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.common-card{padding:14px 10px;}
+.common-card .proc-grid{gap:6px;}
+.common-card .proc-card{padding:9px 3px 7px;}
+.common-card .proc-card-name{font-size:10.5px;letter-spacing:-0.01em;}
+.proc-card{display:flex;flex-direction:column;align-items:center;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--r-lg);padding:10px 6px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.15s;position:relative;text-align:center;}
+.proc-card:active{transform:scale(0.97);}
+.proc-card.selected{background:var(--primary-tint);border-color:var(--primary);}
+.proc-card-check{position:absolute;top:6px;right:6px;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.proc-card-check svg{width:10px;height:10px;stroke:#fff;stroke-width:2.5;fill:none;opacity:0;}
+.proc-card.selected .proc-card-check{background:var(--primary);border-color:var(--primary);}
+.proc-card.selected .proc-card-check svg{opacity:1;}
+.proc-card-icon{font-size:20px;margin-bottom:3px;}
+.proc-card-name{font-size:11px;font-weight:600;line-height:1.25;color:var(--text);overflow-wrap:anywhere;}
+.cat-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);margin:20px 0 8px;}
+.cat-label:first-child{margin-top:0;}
+
+/* Selection bar */
+.selection-bar{background:var(--primary);color:#fff;border-radius:var(--r-xl);padding:14px 16px;margin-bottom:16px;display:none;}
+.selection-bar.visible{display:block;}
+.selection-bar-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.selection-count{font-size:14px;font-weight:700;}
+.selection-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{background:rgba(255,255,255,0.2);border-radius:var(--r-full);padding:3px 10px;font-size:12px;font-weight:600;}
+
+/* Shared details */
+#sharedDetails{display:none;}
+
+/* Log entries */
+.log-entry{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:16px;margin-bottom:12px;}
+.log-entry-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.log-date{font-size:13px;font-weight:700;color:var(--primary);}
+.log-attending{font-size:12px;color:var(--muted);margin-top:2px;}
+.log-procs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
+.proc-badge{background:var(--primary-tint);color:var(--primary);border-radius:var(--r-full);padding:3px 10px;font-size:12px;font-weight:600;}
+.log-meta{font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;}
+.log-note{font-size:13px;color:var(--muted);margin-top:6px;font-style:italic;}
+.log-actions{display:flex;gap:6px;margin-top:10px;}
+.log-action-btn{font-size:12px;color:var(--muted);padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface2);}
+.log-action-btn:active{background:var(--surface3);}
+
+/* Filter tabs */
+.filter-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.filter-tab{padding:6px 14px;border-radius:var(--r-full);border:1.5px solid var(--border);background:var(--surface);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;color:var(--muted);transition:all 0.15s;}
+.filter-tab.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+
+/* Settings */
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--divider);}
+.settings-row:last-child{border-bottom:none;}
+.settings-label{font-size:14px;font-weight:600;}
+.settings-desc{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* Bottom nav */
+.bottomnav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:var(--bg);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px);}
+.bottomnav-inner{display:flex;max-width:860px;margin:0 auto;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 4px;cursor:pointer;-webkit-tap-highlight-color:transparent;color:var(--muted);font-size:11px;font-weight:500;transition:color 0.15s;border:none;background:none;}
+.nav-item svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.nav-item.active{color:var(--primary);}
+
+/* Toast */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a1a1a;color:#fff;padding:10px 20px;border-radius:var(--r-full);font-size:14px;font-weight:500;opacity:0;transition:all 0.25s;pointer-events:none;z-index:9999;white-space:nowrap;max-width:90vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* Splash */
+.splash{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center;gap:24px;}
+.splash-logo{width:72px;height:72px;border-radius:20px;background:var(--primary);display:flex;align-items:center;justify-content:center;}
+.splash-title{font-size:26px;font-weight:700;}
+.splash-sub{font-size:15px;color:var(--muted);max-width:280px;}
+.splash-actions{display:flex;flex-direction:column;gap:12px;width:100%;max-width:280px;}
+
+/* ── STATS SCREEN ── */
+.stat-hero{background:var(--primary);color:#fff;border-radius:var(--r-xl);padding:24px 20px;margin-bottom:16px;text-align:center;}
+.stat-hero-num{font-size:52px;font-weight:700;line-height:1;}
+.stat-hero-label{font-size:14px;opacity:0.85;margin-top:4px;}
+
+.stat-cat-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--divider);}
+.stat-cat-row:last-child{border-bottom:none;}
+.stat-cat-name{font-size:14px;font-weight:600;min-width:110px;}
+.stat-bar-wrap{flex:1;height:8px;background:var(--surface3);border-radius:4px;overflow:hidden;}
+.stat-bar-fill{height:100%;background:var(--primary);border-radius:4px;transition:width 0.4s ease;}
+.stat-cat-count{font-size:13px;font-weight:700;color:var(--primary);min-width:32px;text-align:right;}
+
+.stat-proc-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--divider);font-size:14px;}
+.stat-proc-row:last-child{border-bottom:none;}
+.stat-proc-name{color:var(--text);}
+.stat-proc-count{font-weight:700;color:var(--primary);background:var(--primary-tint);border-radius:var(--r-full);padding:2px 10px;font-size:13px;}
+
+.stat-att-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--divider);font-size:14px;}
+.stat-att-row:last-child{border-bottom:none;}
+.stat-att-name{font-weight:600;}
+.stat-att-count{font-weight:700;color:var(--primary);}
+
+.month-bar-row{display:flex;align-items:center;gap:10px;padding:8px 0;}
+.month-label{font-size:12px;color:var(--muted);min-width:52px;}
+.month-bar-wrap{flex:1;height:20px;background:var(--surface3);border-radius:4px;overflow:hidden;position:relative;}
+.month-bar-fill{height:100%;background:var(--primary);border-radius:4px;transition:width 0.4s ease;display:flex;align-items:center;padding-left:8px;}
+.month-bar-num{font-size:11px;font-weight:700;color:#fff;white-space:nowrap;}
+
+/* Apps Script setup card */
+.setup-step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--divider);}
+.setup-step:last-child{border-bottom:none;}
+.step-num{width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.step-text{font-size:13px;line-height:1.5;color:var(--text);}
+.step-text strong{font-weight:700;}
+.step-text code{background:var(--surface3);padding:1px 5px;border-radius:3px;font-family:monospace;font-size:12px;}
+.script-box{background:var(--surface3);border:1px solid var(--border);border-radius:var(--r-md);padding:12px;font-family:monospace;font-size:11px;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-all;margin:8px 0;max-height:200px;overflow-y:auto;}
+.mic-icon-btn{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:var(--text);-webkit-tap-highlight-color:transparent;transition:all 0.15s;}
+.mic-icon-btn.listening{background:var(--primary);border-color:var(--primary);color:#fff;animation:mic-pulse 1.2s infinite;}
+@keyframes mic-pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.8;transform:scale(1.08);}}
+.voice-panel{display:none;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:12px;}
+.voice-panel.show{display:block;}
+.voice-hint{font-size:12px;color:var(--muted);margin-bottom:6px;font-style:italic;}
+.voice-status{font-size:13px;font-weight:600;color:var(--primary);min-height:20px;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.voice-status .rec-dot{width:8px;height:8px;border-radius:50%;background:#e05c4b;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.voice-transcript{font-size:14px;color:var(--text);line-height:1.5;min-height:44px;margin-bottom:10px;background:var(--surface);border-radius:8px;padding:8px 10px;white-space:pre-wrap;word-break:break-word;}
+.voice-actions{display:flex;gap:8px;}
+.voice-apply-btn{padding:8px 18px;border-radius:8px;font-size:14px;font-weight:600;border:none;background:var(--primary);color:#fff;cursor:pointer;}
+.voice-clear-btn{padding:8px 14px;border-radius:8px;font-size:14px;border:1.5px solid var(--border);background:none;color:var(--muted);cursor:pointer;}
+.mic-icon-btn.recording{background:rgba(224,92,75,0.15);border-color:#e05c4b;color:#e05c4b;}
+@media(min-width:600px){.proc-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));}}
+</style>
+</head>
+<body>
+
+<!-- MAIN APP -->
+<div id="mainApp">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="showScreen('log')">
+        <div class="logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2"/></svg>
+        </div>
+        <span class="app-title">IP Logbook</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Toggle theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- LOG SCREEN -->
+    <div class="screen active" id="screen-log">
+      <div class="section-head">
+        <div>
+          <div class="section-title">New encounter</div>
+          <div class="section-sub">Fill in patient details, then select procedures</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="repeat-btn" id="repeatBtn" style="display:none" onclick="repeatLast()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          Repeat last
+        </button>
+        </div>
+      </div>
+
+      <!-- Patient & Encounter details — TOP -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="card-title" style="padding:14px 16px 0;">Patient &amp; Encounter</div>
+        <div class="enc-form">
+          <div class="enc-row">
+            <div class="enc-field">
+              <div class="enc-label">Date</div>
+              <input type="date" id="encDate" class="enc-input"/>
+            </div>
+            <div class="enc-field">
+              <div class="enc-label">Initials <span class="opt">(opt)</span></div>
+              <input type="text" id="encInitials" class="enc-input" placeholder="J.D." maxlength="10" style="text-transform: uppercase;"/>
+            </div>
+            <div class="enc-field">
+              <div class="enc-label">MRN <span class="opt">(opt)</span></div>
+              <input type="text" id="encMRN" class="enc-input" placeholder="1234567" inputmode="numeric"/>
+            </div>
+          </div>
+          <div class="enc-row">
+            <div class="enc-field enc-field-wide">
+              <div class="enc-label">Attending</div>
+              <select id="encAttending" class="enc-input">
+                <option value="">— Select —</option>
+                <option value="Catherine Oberg">Catherine Oberg</option>
+                <option value="Or Kalchiem-Dekel">Or Kalchiem-Dekel</option>
+                <option value="Rastko Rakocevic">Rastko Rakocevic</option>
+                <option value="Rami Naaman">Rami Naaman</option>
+                <option value="Robert P. Lee">Robert P. Lee</option>
+                <option value="Mohit Chawla">Mohit Chawla</option>
+                <option value="Lonny Yarmus">Lonny Yarmus</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="enc-field" style="flex:1.4;">
+              <div class="enc-label">Location</div>
+              <select id="encLocation" class="enc-input">
+                <option value="Bronchoscopy suite">Bronch suite</option>
+                <option value="OR">OR</option>
+                <option value="Bedside">Bedside</option>
+                <option value="ICU">ICU</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Procedure selection -->
+      <div class="card">
+        <div class="card-title">Select Procedures</div>
+        <div class="section-sub" style="margin-bottom:14px;font-size:12px;">Tap one or more — all share this encounter</div>
+
+        <div class="selection-bar" id="selectionBar">
+          <div class="selection-bar-top">
+            <span class="selection-count"><span id="selectionCount">0</span> selected</span>
+            <button onclick="clearSelection()" style="color:rgba(255,255,255,0.8);font-size:13px;font-weight:600;">Clear</button>
+          </div>
+          <div class="selection-chips" id="selectionChips"></div>
+        </div>
+
+      <div class="card common-card">
+        <div class="card-title">✅ Common Procedures</div>
+        <div class="section-sub" style="margin-bottom:14px;font-size:12px;">Your most-logged procedures Jul–Dec 2026 — shortcuts that log once in the matching category below</div>
+        <div class="proc-grid">
+          <div class="proc-card" data-proc="Flexible bronchoscopy" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🫁</div><div class="proc-card-name">Flexible bronchoscopy</div></div>
+          <div class="proc-card" data-proc="Cryobiopsy 1.1mm" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">❄️</div><div class="proc-card-name">Cryobiopsy 1.1mm</div></div>
+          <div class="proc-card" data-proc="Cryobiopsy 1.7mm" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🥶</div><div class="proc-card-name">Cryobiopsy 1.7mm</div></div>
+          <div class="proc-card" data-proc="Robotic navigation bronchoscopy" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🤖</div><div class="proc-card-name">Robotic bronchoscopy</div></div>
+          <div class="proc-card" data-proc="EBUS-TBNA" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🎯</div><div class="proc-card-name">EBUS-TBNA</div></div>
+          <div class="proc-card" data-proc="Transbronchial biopsy" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🪡</div><div class="proc-card-name">Transbronchial biopsy</div></div>
+          <div class="proc-card" data-proc="BAL" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🧪</div><div class="proc-card-name">BAL</div></div>
+          <div class="proc-card" data-proc="Radial EBUS" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">📡</div><div class="proc-card-name">Radial EBUS</div></div>
+          <div class="proc-card" data-proc="Rigid bronchoscopy" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🦾</div><div class="proc-card-name">Rigid bronchoscopy</div></div>
+          <div class="proc-card" data-proc="Thoracentesis" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">💧</div><div class="proc-card-name">Thoracentesis</div></div>
+          <div class="proc-card" data-proc="Balloon bronchoplasty" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🎈</div><div class="proc-card-name">Balloon bronchoplasty</div></div>
+          <div class="proc-card" data-proc="Cryoextraction/cryodebulking" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🧊</div><div class="proc-card-name">Cryo extraction / debulking</div></div>
+          <div class="proc-card" data-proc="APC" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔥</div><div class="proc-card-name">APC</div></div>
+          <div class="proc-card" data-proc="Pigtail chest tube (small bore)" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌀</div><div class="proc-card-name">Pigtail tube (small bore)</div></div>
+          <div class="proc-card" data-proc="Tunneled pleural catheter (IPC)" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🚇</div><div class="proc-card-name">Tunneled catheter (IPC)</div></div>
+          <div class="proc-card" data-proc="Endobronchial blocker" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🚧</div><div class="proc-card-name">Endobronchial blocker</div></div>
+          <div class="proc-card" data-proc="Balloon occlusion" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🛑</div><div class="proc-card-name">Balloon occlusion</div></div>
+          <div class="proc-card" data-proc="Stent removal" data-cat="Common Procedures" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔧</div><div class="proc-card-name">Stent removal</div></div>
+        </div>
+      </div>
+
+        <div class="cat-label">🔭 Bronchoscopy</div>
+        <div class="proc-grid">
+          <div class="proc-card" data-proc="Flexible bronchoscopy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🫁</div><div class="proc-card-name">Flexible bronchoscopy</div></div>
+          <div class="proc-card" data-proc="Rigid bronchoscopy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🦾</div><div class="proc-card-name">Rigid bronchoscopy</div></div>
+          <div class="proc-card" data-proc="Robotic navigation bronchoscopy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🤖</div><div class="proc-card-name">Robotic navigation bronchoscopy</div></div>
+          <div class="proc-card" data-proc="EBUS-TBNA" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🎯</div><div class="proc-card-name">EBUS-TBNA</div></div>
+          <div class="proc-card" data-proc="Radial EBUS" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">📡</div><div class="proc-card-name">Radial EBUS</div></div>
+          <div class="proc-card" data-proc="EUS-B" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌊</div><div class="proc-card-name">EUS-B</div></div>
+          <div class="proc-card" data-proc="Awake bronchoscopy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">👁️</div><div class="proc-card-name">Awake bronchoscopy</div></div>
+          <div class="proc-card" data-proc="Endobronchial biopsy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">✂️</div><div class="proc-card-name">Endobronchial biopsy</div></div>
+          <div class="proc-card" data-proc="Transbronchial biopsy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🪡</div><div class="proc-card-name">Transbronchial biopsy</div></div>
+          <div class="proc-card" data-proc="Forceps biopsy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🗜️</div><div class="proc-card-name">Forceps biopsy</div></div>
+          <div class="proc-card" data-proc="Cryobiopsy 1.1mm" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">❄️</div><div class="proc-card-name">Cryobiopsy 1.1mm</div></div>
+          <div class="proc-card" data-proc="Cryobiopsy 1.7mm" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🥶</div><div class="proc-card-name">Cryobiopsy 1.7mm</div></div>
+          <div class="proc-card" data-proc="EBUS nodal cryobiopsy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔵</div><div class="proc-card-name">EBUS nodal cryobiopsy</div></div>
+          <div class="proc-card" data-proc="CoreDx" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🦀</div><div class="proc-card-name">CoreDx</div></div>
+          <div class="proc-card" data-proc="Brush biopsy" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🖌️</div><div class="proc-card-name">Brush biopsy</div></div>
+          <div class="proc-card" data-proc="BAL" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🧪</div><div class="proc-card-name">BAL</div></div>
+          <div class="proc-card" data-proc="Foreign body removal" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🪝</div><div class="proc-card-name">Foreign body removal</div></div>
+          <div class="proc-card" data-proc="Fiducial marker placement" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">📍</div><div class="proc-card-name">Fiducial marker placement</div></div>
+          <div class="proc-card" data-proc="Dye marking" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🖍️</div><div class="proc-card-name">Dye marking</div></div>
+          <div class="proc-card" data-proc="Prone positioning" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🛏️</div><div class="proc-card-name">Prone positioning</div></div>
+          <div class="proc-card" data-proc="Lateral decubitus positioning" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">↔️</div><div class="proc-card-name">Lateral decubitus positioning</div></div>
+          <div class="proc-card" data-proc="Whole lung lavage" data-cat="Bronchoscopy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🛁</div><div class="proc-card-name">Whole lung lavage</div></div>
+        </div>
+
+        <div class="cat-label">🌬️ Airway</div>
+        <div class="proc-grid">
+          <div class="proc-card" data-proc="Airway dilation" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">⤢</div><div class="proc-card-name">Airway dilation</div></div>
+          <div class="proc-card" data-proc="Balloon bronchoplasty" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🎈</div><div class="proc-card-name">Balloon bronchoplasty</div></div>
+          <div class="proc-card" data-proc="Balloon occlusion" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🛑</div><div class="proc-card-name">Balloon occlusion</div></div>
+          <div class="proc-card" data-proc="Stent insertion - SEMS (straight)" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🗑️</div><div class="proc-card-name">Stent insertion - SEMS (straight)</div></div>
+          <div class="proc-card" data-proc="Stent insertion - SEMS (Y)" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔱</div><div class="proc-card-name">Stent insertion - SEMS (Y)</div></div>
+          <div class="proc-card" data-proc="Stent insertion - Silicone (straight)" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🕯️</div><div class="proc-card-name">Stent insertion - Silicone (straight)</div></div>
+          <div class="proc-card" data-proc="Stent insertion - Silicone (Y)" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">✌️</div><div class="proc-card-name">Stent insertion - Silicone (Y)</div></div>
+          <div class="proc-card" data-proc="Stent removal" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔧</div><div class="proc-card-name">Stent removal</div></div>
+          <div class="proc-card" data-proc="Endobronchial valve insertion" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">☂️</div><div class="proc-card-name">Endobronchial valve insertion</div></div>
+          <div class="proc-card" data-proc="Endobronchial valve removal" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌂</div><div class="proc-card-name">Endobronchial valve removal</div></div>
+          <div class="proc-card" data-proc="APC" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔥</div><div class="proc-card-name">APC</div></div>
+          <div class="proc-card" data-proc="Nd:YAG laser" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">💥</div><div class="proc-card-name">Nd:YAG laser</div></div>
+          <div class="proc-card" data-proc="Cryoextraction/cryodebulking" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🧊</div><div class="proc-card-name">Cryoextraction / cryodebulking</div></div>
+          <div class="proc-card" data-proc="Electrocautery (probe)" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">⚡</div><div class="proc-card-name">Electrocautery (probe)</div></div>
+          <div class="proc-card" data-proc="Electrocautery knife" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🗡️</div><div class="proc-card-name">Electrocautery knife</div></div>
+          <div class="proc-card" data-proc="Electrocautery snare" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">💫</div><div class="proc-card-name">Electrocautery snare</div></div>
+          <div class="proc-card" data-proc="Net" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🥍</div><div class="proc-card-name">Net</div></div>
+          <div class="proc-card" data-proc="Microdebrider" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🪚</div><div class="proc-card-name">Microdebrider</div></div>
+          <div class="proc-card" data-proc="Bronchial thermoplasty" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">♨️</div><div class="proc-card-name">Bronchial thermoplasty</div></div>
+          <div class="proc-card" data-proc="Mitomycin C application" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">💊</div><div class="proc-card-name">Mitomycin C application</div></div>
+          <div class="proc-card" data-proc="Triamcinolone application" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">💉</div><div class="proc-card-name">Triamcinolone application</div></div>
+          <div class="proc-card" data-proc="Glue" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🍯</div><div class="proc-card-name">Glue</div></div>
+          <div class="proc-card" data-proc="Abscess drainage" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🫙</div><div class="proc-card-name">Abscess drainage</div></div>
+          <div class="proc-card" data-proc="Fistula closure" data-cat="Airway" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🩹</div><div class="proc-card-name">Fistula closure</div></div>
+        </div>
+
+        <div class="cat-label">🛟 Airway Management</div>
+        <div class="proc-grid">
+          <div class="proc-card" data-proc="Endotracheal intubation" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🤿</div><div class="proc-card-name">Endotracheal intubation</div></div>
+          <div class="proc-card" data-proc="Bronchoscopic intubation" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">😮‍💨</div><div class="proc-card-name">Bronchoscopic intubation</div></div>
+          <div class="proc-card" data-proc="Nasotracheal intubation" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">👃</div><div class="proc-card-name">Nasotracheal intubation</div></div>
+          <div class="proc-card" data-proc="Double lumen ETT" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔀</div><div class="proc-card-name">Double lumen ETT</div></div>
+          <div class="proc-card" data-proc="Endobronchial blocker" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🚧</div><div class="proc-card-name">Endobronchial blocker</div></div>
+          <div class="proc-card" data-proc="Percutaneous tracheostomy" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🦏</div><div class="proc-card-name">Percutaneous tracheostomy</div></div>
+          <div class="proc-card" data-proc="Montgomery T-tube" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🅃</div><div class="proc-card-name">Montgomery T-tube</div></div>
+          <div class="proc-card" data-proc="Suspension laryngoscopy" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🎤</div><div class="proc-card-name">Suspension laryngoscopy</div></div>
+          <div class="proc-card" data-proc="PEG placement (percutaneous gastrostomy)" data-cat="Airway Management" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🥣</div><div class="proc-card-name">PEG placement (percutaneous gastrostomy)</div></div>
+        </div>
+
+        <div class="cat-label">🫧 Pleural</div>
+        <div class="proc-grid">
+          <div class="proc-card" data-proc="Thoracentesis" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">💧</div><div class="proc-card-name">Thoracentesis</div></div>
+          <div class="proc-card" data-proc="Pigtail chest tube (small bore)" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌀</div><div class="proc-card-name">Pigtail chest tube (small bore)</div></div>
+          <div class="proc-card" data-proc="Surgical chest tube (large bore)" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔪</div><div class="proc-card-name">Surgical chest tube (large bore)</div></div>
+          <div class="proc-card" data-proc="Tunneled pleural catheter (IPC)" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🚇</div><div class="proc-card-name">Tunneled pleural catheter (IPC)</div></div>
+          <div class="proc-card" data-proc="Tunneled pleural catheter removal (IPC removal)" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🚆</div><div class="proc-card-name">Tunneled pleural catheter removal (IPC removal)</div></div>
+          <div class="proc-card" data-proc="Medical thoracoscopy (pleuroscopy)" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔭</div><div class="proc-card-name">Medical thoracoscopy (pleuroscopy)</div></div>
+          <div class="proc-card" data-proc="Pleural biopsy" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🧫</div><div class="proc-card-name">Pleural biopsy</div></div>
+          <div class="proc-card" data-proc="Percutaneous pleural biopsy" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">📌</div><div class="proc-card-name">Percutaneous pleural biopsy</div></div>
+          <div class="proc-card" data-proc="TTNA" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🏹</div><div class="proc-card-name">TTNA</div></div>
+          <div class="proc-card" data-proc="Adhesiolysis" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🪢</div><div class="proc-card-name">Adhesiolysis</div></div>
+          <div class="proc-card" data-proc="Talc slurry pleurodesis" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🧴</div><div class="proc-card-name">Talc slurry pleurodesis</div></div>
+          <div class="proc-card" data-proc="Talc insufflation pleurodesis" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌫️</div><div class="proc-card-name">Talc insufflation pleurodesis</div></div>
+          <div class="proc-card" data-proc="Autologous blood patch pleurodesis" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🩸</div><div class="proc-card-name">Autologous blood patch pleurodesis</div></div>
+          <div class="proc-card" data-proc="Pleural manometry" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">📈</div><div class="proc-card-name">Pleural manometry</div></div>
+          <div class="proc-card" data-proc="MIST therapy" data-cat="Pleural" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">💨</div><div class="proc-card-name">MIST therapy</div></div>
+        </div>
+
+        <div class="cat-label">🔆 Ablative Therapy</div>
+        <div class="proc-grid">
+          <div class="proc-card" data-proc="Photodynamic therapy" data-cat="Ablative Therapy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">💡</div><div class="proc-card-name">Photodynamic therapy</div></div>
+          <div class="proc-card" data-proc="Endobronchial brachytherapy" data-cat="Ablative Therapy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">☢️</div><div class="proc-card-name">Endobronchial brachytherapy</div></div>
+          <div class="proc-card" data-proc="Microwave ablation" data-cat="Ablative Therapy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">📻</div><div class="proc-card-name">Microwave ablation</div></div>
+          <div class="proc-card" data-proc="Radiofrequency ablation" data-cat="Ablative Therapy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">📶</div><div class="proc-card-name">Radiofrequency ablation</div></div>
+          <div class="proc-card" data-proc="Cryoablation" data-cat="Ablative Therapy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌨️</div><div class="proc-card-name">Cryoablation</div></div>
+          <div class="proc-card" data-proc="Pulsed electric field ablation" data-cat="Ablative Therapy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌩️</div><div class="proc-card-name">Pulsed electric field ablation</div></div>
+          <div class="proc-card" data-proc="Laser ablation" data-cat="Ablative Therapy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔴</div><div class="proc-card-name">Laser ablation</div></div>
+          <div class="proc-card" data-proc="Vapor thermotherapy" data-cat="Ablative Therapy" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌡️</div><div class="proc-card-name">Vapor thermotherapy</div></div>
+        </div>
+
+        <div class="cat-label">🔎 Endobronchial Imaging</div>
+        <div class="proc-grid">
+          <div class="proc-card" data-proc="Narrow band imaging" data-cat="Endobronchial Imaging" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🎨</div><div class="proc-card-name">Narrow band imaging</div></div>
+          <div class="proc-card" data-proc="Autofluorescence bronchoscopy" data-cat="Endobronchial Imaging" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🌈</div><div class="proc-card-name">Autofluorescence bronchoscopy</div></div>
+          <div class="proc-card" data-proc="Microendoscopy" data-cat="Endobronchial Imaging" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🔬</div><div class="proc-card-name">Microendoscopy</div></div>
+          <div class="proc-card" data-proc="Confocal laser microscopy" data-cat="Endobronchial Imaging" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">🧿</div><div class="proc-card-name">Confocal laser microscopy</div></div>
+          <div class="proc-card" data-proc="Optical coherence tomography" data-cat="Endobronchial Imaging" onclick="toggleProc(this)"><div class="proc-card-check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div><div class="proc-card-icon">📷</div><div class="proc-card-name">Optical coherence tomography</div></div>
+        </div>
+      </div>
+
+      <!-- Role / Outcome / Notes -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="card-title" style="padding:14px 16px 0;">Details</div>
+        <div class="enc-form">
+          <div class="enc-row">
+            <div class="enc-field">
+              <div class="enc-label">Role</div>
+              <select id="encRole" class="enc-input">
+                <option value="Primary operator" selected>Primary operator</option>
+                <option value="Assisted">Assisted</option>
+                <option value="Observed">Observed</option>
+                <option value="Supervised">Supervised</option>
+              </select>
+            </div>
+            <div class="enc-field">
+              <div class="enc-label">Outcome <span class="opt">(opt)</span></div>
+              <select id="encOutcome" class="enc-input">
+                <option value="">— Select —</option>
+                <option value="Successful">Successful</option>
+                <option value="Partially successful">Partial success</option>
+                <option value="Unsuccessful">Unsuccessful</option>
+                <option value="Complication">Complication</option>
+              </select>
+            </div>
+          </div>
+          <div class="enc-row enc-row-last">
+            <div class="enc-field enc-field-full">
+              <div class="enc-label">Findings / Notes <span class="opt">(opt)</span></div>
+              <textarea id="encNotes" class="enc-input" rows="3" placeholder="Key findings, complications, teaching points…"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Save button -->
+      <div style="padding-bottom:8px;">
+        <button class="btn btn-primary" id="saveBtn" onclick="saveEncounter()" style="width:100%;justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Save encounter
+        </button>
+      </div>
+    </div>
+
+    <!-- HISTORY SCREEN -->
+    <div class="screen" id="screen-history">
+      <div class="section-head">
+        <div>
+          <div class="section-title">Procedure log</div>
+          <div class="section-sub" id="procCount">0 procedures</div>
+        </div>
+        <button class="btn btn-sm" onclick="exportCSV()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="All" onclick="setFilter(this)">All</button>
+        <button class="filter-tab" data-filter="Bronchoscopy" onclick="setFilter(this)">Bronchoscopy</button>
+        <button class="filter-tab" data-filter="Pleural" onclick="setFilter(this)">Pleural</button>
+        <button class="filter-tab" data-filter="Airway" onclick="setFilter(this)">Airway</button>
+        <button class="filter-tab" data-filter="Airway Management" onclick="setFilter(this)">Airway Mgmt</button>
+        <button class="filter-tab" data-filter="Ablative Therapy" onclick="setFilter(this)">Ablative</button>
+        <button class="filter-tab" data-filter="Endobronchial Imaging" onclick="setFilter(this)">Imaging</button>
+      </div>
+      <div id="logList"></div>
+    </div>
+
+    <!-- STATS SCREEN -->
+    <div class="screen" id="screen-stats">
+      <div class="section-head">
+        <div>
+          <div class="section-title">Statistics</div>
+          <div class="section-sub">Computed from your local logs</div>
+        </div>
+      </div>
+
+      <!-- Hero total -->
+      <div class="stat-hero" id="statsHero">
+        <div class="stat-hero-num" id="statTotal">0</div>
+        <div class="stat-hero-label">Total procedures logged</div>
+      </div>
+
+      <!-- By category -->
+      <div class="card">
+        <div class="card-title">By Category</div>
+        <div id="statsByCategory"></div>
+      </div>
+
+      <!-- By procedure -->
+      <div class="card">
+        <div class="card-title">By Procedure</div>
+        <div id="statsByProc"></div>
+      </div>
+
+      <!-- By attending -->
+      <div class="card">
+        <div class="card-title">By Attending</div>
+        <div id="statsByAttending"></div>
+      </div>
+
+      <!-- By month -->
+      <div class="card">
+        <div class="card-title">By Month</div>
+        <div id="statsByMonth"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS SCREEN -->
+    <div class="screen" id="screen-settings">
+      <div class="section-head"><div class="section-title">Settings</div></div>
+
+      <!-- Google Apps Script setup -->
+      <div class="card" id="appsScriptCard">
+        <div class="card-title">Google Sheets Sync Setup</div>
+        <div class="settings-desc" style="margin-bottom:12px;">Paste your Apps Script Web App URL below to enable multi-tab sync to Google Sheets. <strong>One-time setup.</strong></div>
+        <div class="field">
+          <label>Apps Script URL</label>
+          <input type="text" id="appsScriptUrl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" oninput="saveSettings()" onchange="saveSettings()"/>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="testConnection()">Test connection</button>
+          <button class="btn btn-sm" onclick="processSyncQueue(true)">Sync pending <span id="pendingCount"></span></button>
+        </div>
+        <div class="settings-desc" id="syncStatus" style="margin-top:8px;"></div>
+        <details style="margin-top:8px;">
+          <summary style="font-size:13px;font-weight:600;cursor:pointer;color:var(--primary);">▶ How to set up (tap to expand)</summary>
+          <div style="margin-top:12px;">
+            <div class="setup-step"><div class="step-num">1</div><div class="step-text">Go to <strong>script.google.com</strong> → New project</div></div>
+            <div class="setup-step"><div class="step-num">2</div><div class="step-text">Delete any existing code, paste the script below</div></div>
+            <div class="setup-step"><div class="step-num">3</div><div class="step-text">First time: <strong>Deploy → New deployment → Web app</strong>, <em>Execute as: Me</em> · <em>Who has access: Anyone</em>. <strong>Updating later:</strong> Deploy → Manage deployments → edit (pencil) → Version: New version → Deploy. That keeps the same URL — do not create a new deployment.</div></div>
+            <div class="setup-step"><div class="step-num">4</div><div class="step-text">Copy the Web App URL and paste it above</div></div>
+            <div class="setup-step"><div class="step-num">5</div><div class="step-text">First time: the script will ask for Google Sheets permission — approve it</div></div>
+            <div style="margin-top:10px;">
+              <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">APPS SCRIPT CODE (copy all):</div>
+              <pre class="script-box" id="scriptBox"></pre>
+              <button class="btn btn-sm" style="margin-top:6px;" onclick="copyScript()">📋 Copy script</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Defaults -->
+      <div class="card">
+        <div class="card-title">Defaults</div>
+        <div class="settings-row">
+          <div><div class="settings-label">Default attending</div><div class="settings-desc">Pre-selected on each new encounter</div></div>
+          <select id="defaultAttending" onchange="saveSettings();applyDefaultsLive()" style="max-width:180px;min-height:40px;font-size:13px;">
+            <option value="">— None —</option>
+            <option value="Robert P. Lee">Robert P. Lee</option>
+            <option value="Or Kalchiem-Dekel">Or Kalchiem-Dekel</option>
+            <option value="Catherine Oberg">Catherine Oberg</option>
+            <option value="Rastko Rakocevic">Rastko Rakocevic</option>
+            <option value="Rami Naaman">Rami Naaman</option>
+            <option value="Mohit Chawla">Mohit Chawla</option>
+            <option value="Lonny Yarmus">Lonny Yarmus</option>
+          <option value="Other">Other</option></select>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Default location</div></div>
+          <select id="defaultLocation" onchange="saveSettings();applyDefaultsLive()" style="max-width:180px;min-height:40px;font-size:13px;">
+            <option value="Bronchoscopy suite">Bronchoscopy suite</option>
+            <option value="OR">OR</option>
+            <option value="Bedside">Bedside</option>
+            <option value="ICU">ICU</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Sheet name</div><div class="settings-desc">Name of the Google Sheet in your Drive</div></div>
+          <input type="text" id="sheetName" value="IP Fellowship Log" oninput="saveSettings()" onchange="saveSettings()" style="max-width:180px;min-height:40px;font-size:13px;"/>
+        </div>
+      </div>
+
+      <!-- Data -->
+      <div class="card">
+        <div class="card-title">Data</div>
+        <div class="settings-row">
+          <div><div class="settings-label">Download Excel (.xlsx)</div><div class="settings-desc">Multi-tab: All, By Category, By Attending, Monthly</div></div>
+          <button class="btn btn-sm" onclick="exportXLSX()">Download</button>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Download CSV (plain)</div><div class="settings-desc">Simple flat file, works everywhere</div></div>
+          <button class="btn btn-sm" onclick="exportCSV()">Download</button>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Clear all local data</div><div class="settings-desc">Removes all locally stored procedures</div></div>
+          <button class="btn btn-sm btn-danger" onclick="clearAllData()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <nav class="bottomnav">
+    <div class="bottomnav-inner">
+      <button class="nav-item active" data-screen="log" onclick="showScreen('log')">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" style="stroke-width:2.5;"/></svg>
+        Log
+      </button>
+      <button class="nav-item" data-screen="history" onclick="showScreen('history')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        History
+      </button>
+      <button class="nav-item" data-screen="stats" onclick="showScreen('stats')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Stats
+      </button>
+      <button class="nav-item" data-screen="settings" onclick="showScreen('settings')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal" onclick="closeEditModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">Edit Encounter</div>
+      <button class="modal-close" onclick="closeEditModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div class="enc-form" style="border-top:none;">
+        <div class="enc-row">
+          <div class="enc-field">
+            <div class="enc-label">Date</div>
+            <input type="date" id="editDate" class="enc-input"/>
+          </div>
+          <div class="enc-field">
+            <div class="enc-label">Initials</div>
+            <input type="text" id="editInitials" class="enc-input" placeholder="J.D." maxlength="10"/>
+          </div>
+          <div class="enc-field">
+            <div class="enc-label">MRN</div>
+            <input type="text" id="editMRN" class="enc-input" placeholder="1234567" inputmode="numeric"/>
+          </div>
+        </div>
+        <div class="enc-row">
+          <div class="enc-field enc-field-wide">
+            <div class="enc-label">Attending</div>
+            <select id="editAttending" class="enc-input">
+              <option value="">— Select —</option>
+              <option>Robert P. Lee</option>
+              <option>Or Kalchiem-Dekel</option>
+              <option>Catherine Oberg</option>
+              <option>Rastko Rakocevic</option>
+              <option>Rami Naaman</option>
+              <option>Mohit Chawla</option>
+              <option>Lonny Yarmus</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="enc-field">
+            <div class="enc-label">Location</div>
+            <select id="editLocation" class="enc-input">
+              <option>Bronchoscopy suite</option>
+              <option>OR</option>
+              <option>Bedside</option>
+              <option>ICU</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="enc-row">
+          <div class="enc-field">
+            <div class="enc-label">Role</div>
+            <select id="editRole" class="enc-input">
+              <option>Primary operator</option>
+              <option>Assisted</option>
+              <option>Observed</option>
+              <option>Supervised</option>
+            </select>
+          </div>
+          <div class="enc-field">
+            <div class="enc-label">Outcome</div>
+            <select id="editOutcome" class="enc-input">
+              <option value="">— Select —</option>
+              <option>Successful</option>
+              <option>Partially successful</option>
+              <option>Unsuccessful</option>
+              <option>Complication</option>
+            </select>
+          </div>
+        </div>
+        <div class="enc-row enc-row-last">
+          <div class="enc-field enc-field-full">
+            <div class="enc-label">Findings / Notes</div>
+            <textarea id="editNotes" class="enc-input" rows="3" placeholder="Key findings, complications, teaching points…"></textarea>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px;">
+        <div class="enc-label" style="margin-bottom:8px;">Procedures</div>
+        <div id="editProcList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const APPS_SCRIPT_CODE = `// IP Logbook — Google Apps Script v3
+// Deploy as Web App: Execute as Me, Anyone can access.
+// Updating: Deploy -> Manage deployments -> edit -> New version (keeps same URL).
+var SCRIPT_VERSION = 3;
+var SPREADSHEET_ID = '1RIwfPwLn0eodjHM2ZnX5lBcYIkfQYbNMe01XFdSREfo'; // pinned: syncs can never land in a same-named copy
+var HEADERS = ['Encounter ID','Date','Initials','MRN','Procedure','Category','Attending','Location','Role','Outcome','Notes','Logged At'];
+var CATEGORY_SHEETS = ['Bronchoscopy','Airway','Airway Management','Pleural'];
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    var data = JSON.parse(e.postData.contents);
+    var ss = getSpreadsheet();
+    var action = data.action || 'append';
+    var result = {};
+    if (action === 'append') result = appendRows(ss, data.rows || []);
+    else if (action === 'update') result = updateEncounter(ss, data.encounterId, data.rows || []);
+    else if (action === 'delete') result = deleteEncounterRows(ss, data.encounterId);
+    else if (action === 'rebuild') result = rebuildAllSheets(ss, data.rows || []);
+    else throw new Error('Unknown action: ' + action);
+    return jsonOut({status:'ok', version:SCRIPT_VERSION, result:result});
+  } catch(err) {
+    return jsonOut({status:'error', version:SCRIPT_VERSION, message:String(err)});
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doGet(e) {
+  try {
+    var ss = getSpreadsheet();
+    return jsonOut({status:'ok', version:SCRIPT_VERSION, spreadsheet:ss.getName(), message:'IP Logbook Apps Script running'});
+  } catch(err) {
+    return jsonOut({status:'error', version:SCRIPT_VERSION, message:String(err)});
+  }
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getSpreadsheet() {
+  // Pinned by ID: never search by name (a backup/copy with the same name
+  // could silently receive syncs) and never create a new spreadsheet.
+  return SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+function lastDataRow(sh) {
+  // Last non-empty row in column A only, so side tables (e.g. the minichart
+  // in M31:Z35) never affect where data appends.
+  var vals = sh.getRange(1, 1, sh.getMaxRows(), 1).getValues();
+  for (var i = vals.length - 1; i >= 0; i--) if (vals[i][0] !== '') return i + 1;
+  return 0;
+}
+
+function rowArray(r) {
+  return [r.encounterId||'', r.date||'', r.initials||'', r.mrn||'', r.procedure||'', r.category||'', r.attending||'', r.location||'', r.role||'', r.outcome||'', r.notes||'', r.loggedAt||''];
+}
+
+function getOrCreateSheet(ss, name) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (lastDataRow(sh) === 0) {
+    sh.getRange(1,1,1,HEADERS.length).setNumberFormat('@').setValues([HEADERS]);
+    sh.setFrozenRows(1);
+    sh.getRange(1,1,1,HEADERS.length).setFontWeight('bold');
+  }
+  return sh;
+}
+
+// Append rows to one sheet, skipping encounterId+procedure pairs already there.
+function appendToSheet(sh, rows) {
+  rows = rows.filter(function(r){ return r[0] && r[4]; });
+  if (!rows.length) return 0;
+  var existing = {};
+  var last = lastDataRow(sh);
+  if (last > 1) {
+    var vals = sh.getRange(2, 1, last - 1, 5).getValues();
+    vals.forEach(function(v){ existing[v[0] + '|' + v[4]] = true; });
+  }
+  var fresh = rows.filter(function(r){
+    var k = r[0] + '|' + r[4];
+    if (existing[k]) return false;
+    existing[k] = true; // also dedupe within this payload
+    return true;
+  });
+  if (fresh.length) {
+    // Plain-text format first: prevents formula injection (=, +, @) and
+    // stops MRNs losing leading zeros / dates being coerced.
+    sh.getRange(last + 1, 1, fresh.length, HEADERS.length).setNumberFormat('@').setValues(fresh);
+  }
+  return fresh.length;
+}
+
+function appendRows(ss, rows) {
+  var arrays = rows.map(rowArray);
+  var added = appendToSheet(getOrCreateSheet(ss, 'All Procedures'), arrays);
+  CATEGORY_SHEETS.forEach(function(cat) {
+    var catRows = arrays.filter(function(r){ return r[5] === cat; });
+    if (catRows.length) appendToSheet(getOrCreateSheet(ss, cat), catRows);
+  });
+  return {added: added, received: rows.length};
+}
+
+function deleteFromSheet(sh, encounterId) {
+  // Rewrite columns A:L only, compacting out the encounter's rows.
+  // NEVER deleteRow(): that shifts every column, which would corrupt the
+  // minichart at All Procedures M31:Z35 when editing an early encounter.
+  var last = lastDataRow(sh);
+  if (last < 2) return 0;
+  var data = sh.getRange(1, 1, last, HEADERS.length).getValues();
+  var kept = data.filter(function(r, i){ return i === 0 || String(r[0]) !== String(encounterId); });
+  var removed = data.length - kept.length;
+  if (!removed) return 0;
+  sh.getRange(1, 1, last, HEADERS.length).clearContent();
+  sh.getRange(1, 1, kept.length, HEADERS.length).setNumberFormat('@').setValues(kept);
+  return removed;
+}
+
+function deleteEncounterRows(ss, encounterId) {
+  if (!encounterId) throw new Error('Missing encounterId');
+  var removed = 0;
+  ['All Procedures'].concat(CATEGORY_SHEETS).forEach(function(name) {
+    var sh = ss.getSheetByName(name);
+    if (sh) removed += deleteFromSheet(sh, encounterId);
+  });
+  return {removed: removed};
+}
+
+function updateEncounter(ss, encounterId, rows) {
+  deleteEncounterRows(ss, encounterId);
+  return appendRows(ss, rows);
+}
+
+// Rebuild rewrites columns A:L of the known log tabs only, so side tables
+// like the minichart (All Procedures M31:Z35) survive. Refuses empty input.
+function writeSheet(ss, name, arrays) {
+  var sh = getOrCreateSheet(ss, name);
+  sh.getRange(1, 1, sh.getMaxRows(), HEADERS.length).clearContent();
+  var all = [HEADERS].concat(arrays);
+  sh.getRange(1, 1, all.length, HEADERS.length).setNumberFormat('@').setValues(all);
+  sh.setFrozenRows(1);
+  sh.getRange(1,1,1,HEADERS.length).setFontWeight('bold');
+}
+
+function rebuildAllSheets(ss, rows) {
+  if (!rows || !rows.length) throw new Error('Rebuild refused: no rows supplied');
+  var arrays = rows.map(rowArray);
+  writeSheet(ss, 'All Procedures', arrays);
+  CATEGORY_SHEETS.forEach(function(cat) {
+    writeSheet(ss, cat, arrays.filter(function(r){ return r[5] === cat; }));
+  });
+  writeSheet(ss, 'By Initials', arrays.slice().sort(function(a,b){ return String(a[2]).localeCompare(String(b[2])); }));
+  var byAtt = {};
+  arrays.forEach(function(r){ var a = r[6] || 'Unknown'; (byAtt[a] = byAtt[a] || []).push(r); });
+  Object.keys(byAtt).forEach(function(att) {
+    var name = ('Attending - ' + att).replace(/[\\/\?\*\[\]:]/g, '-').slice(0, 31).trim();
+    writeSheet(ss, name, byAtt[att]);
+  });
+  var monthly = {}, procs = {};
+  arrays.forEach(function(r) {
+    var m = r[1] ? String(r[1]).slice(0,7) : 'Unknown';
+    (monthly[m] = monthly[m] || {})[r[4]] = ((monthly[m] || {})[r[4]] || 0) + 1;
+    procs[r[4]] = true;
+  });
+  var procList = Object.keys(procs).sort();
+  var sh = ss.getSheetByName('Monthly Summary') || ss.insertSheet('Monthly Summary');
+  sh.clearContents();
+  var out = [['Month'].concat(procList).concat(['TOTAL'])];
+  Object.keys(monthly).sort().forEach(function(m) {
+    var total = 0, row = [m];
+    procList.forEach(function(p){ var c = monthly[m][p] || 0; row.push(c); total += c; });
+    row.push(total); out.push(row);
+  });
+  sh.getRange(1, 1, out.length, out[0].length).setValues(out);
+  sh.setFrozenRows(1);
+  return {rows: arrays.length};
+}
+`;
+
+let logs = [];
+let selectedProcs = new Set();
+const realCategoryLookup = {
+  'Flexible bronchoscopy':'Bronchoscopy',
+  'Rigid bronchoscopy':'Bronchoscopy',
+  'Robotic navigation bronchoscopy':'Bronchoscopy',
+  'EBUS-TBNA':'Bronchoscopy',
+  'Transbronchial biopsy':'Bronchoscopy',
+  'Balloon bronchoplasty':'Airway',
+  'Stent removal':'Airway',
+  'Endobronchial valve insertion':'Airway',
+  'Percutaneous tracheostomy':'Airway Management',
+  'Endotracheal intubation':'Airway Management',
+  'APC':'Airway',
+  'Endobronchial blocker':'Airway Management',
+  'Thoracentesis':'Pleural',
+  'Pigtail chest tube (small bore)':'Pleural',
+  'MIST therapy':'Pleural',
+  'Medical thoracoscopy (pleuroscopy)':'Pleural',
+  'Tunneled pleural catheter (IPC)':'Pleural',
+  'Talc slurry pleurodesis':'Pleural',
+  'Endobronchial biopsy':'Bronchoscopy',
+  'BAL':'Bronchoscopy',
+  'Brush biopsy':'Bronchoscopy',
+  'Awake bronchoscopy':'Bronchoscopy',
+  'Whole lung lavage':'Bronchoscopy',
+  'Narrow band imaging':'Endobronchial Imaging',
+  'Autofluorescence bronchoscopy':'Endobronchial Imaging',
+  'Microendoscopy':'Endobronchial Imaging',
+  'Confocal laser microscopy':'Endobronchial Imaging',
+  'Optical coherence tomography':'Endobronchial Imaging',
+};
+let currentFilter = 'All';
+let settings = {
+  defaultAttending: '',
+  defaultLocation: 'Bronchoscopy suite',
+  sheetName: 'IP Fellowship Log',
+  appsScriptUrl: ''
+};
+
+(function init() {
+  let theme = localStorage.getItem('ip_theme');
+  if (theme !== 'dark' && theme !== 'light') theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  updateThemeBtn(theme);
+  try {
+    const parsed = JSON.parse(localStorage.getItem('ip_logs') || '[]');
+    logs = Array.isArray(parsed) ? parsed : [];
+  } catch(e) {
+    // Quarantine the unreadable blob instead of silently discarding it.
+    try { localStorage.setItem('ip_logs_corrupt_' + Date.now(), localStorage.getItem('ip_logs') || ''); } catch(e2) {}
+    logs = [];
+  }
+  // Normalize legacy encounters: string ids (history buttons pass strings),
+  // encounterId present, procedures always an array.
+  logs.forEach(e => {
+    if (!e || typeof e !== 'object') return;
+    e.id = String(e.id != null ? e.id : (e.encounterId || ('LEGACY-' + Math.random().toString(36).slice(2,8))));
+    if (!e.encounterId) e.encounterId = e.id;
+    if (!Array.isArray(e.procedures)) e.procedures = [];
+  });
+  logs = logs.filter(e => e && typeof e === 'object');
+  try { settings = Object.assign(settings, JSON.parse(localStorage.getItem('ip_settings') || '{}')); } catch(e) {}
+  document.getElementById('encDate').value = todayStr();
+  document.getElementById('scriptBox').textContent = APPS_SCRIPT_CODE;
+  applySettings();
+  updateRepeatBtn();
+  updateSaveBtnLabel();
+  openApp();
+})();
+
+function todayStr() { const d=new Date(), pad=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function openApp() {
+  renderLog();
+  syncMirrors();
+  updatePendingBadge();
+  processSyncQueue(false);
+}
+
+
+function applySettings() {
+  document.getElementById('defaultAttending').value = settings.defaultAttending || '';
+  document.getElementById('defaultLocation').value = settings.defaultLocation || 'Bronchoscopy suite';
+  document.getElementById('sheetName').value = settings.sheetName || 'IP Fellowship Log';
+  document.getElementById('appsScriptUrl').value = settings.appsScriptUrl || '';
+  if (settings.defaultAttending) document.getElementById('encAttending').value = settings.defaultAttending;
+  if (settings.defaultLocation) document.getElementById('encLocation').value = settings.defaultLocation;
+}
+
+function applyDefaultsLive() {
+  settings.defaultAttending = document.getElementById('defaultAttending').value;
+  settings.defaultLocation = document.getElementById('defaultLocation').value;
+  setSelectValue(document.getElementById('encAttending'), settings.defaultAttending);
+  if (settings.defaultLocation) document.getElementById('encLocation').value = settings.defaultLocation;
+}
+// Set a select to a value even if it isn't in the option list (legacy data),
+// by adding a temporary option — otherwise the field silently blanks.
+function setSelectValue(sel, value) {
+  value = value || '';
+  if (value && ![...sel.options].some(o => o.value === value)) {
+    const opt = document.createElement('option');
+    opt.value = value; opt.textContent = value;
+    sel.appendChild(opt);
+  }
+  sel.value = value;
+}
+function hasValidUrl() {
+  return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(settings.appsScriptUrl || '');
+}
+
+function normalizeAppsScriptUrl(url) {
+  url = (url || '').trim();
+  if (!url) return '';
+  if (url.includes('/exec')) return url;
+  if (url.includes('/dev')) return url;
+  if (url.includes('/edit')) return url.replace(/\/edit.*$/, '/exec');
+  return url;
+}
+
+function saveSettings() {
+  settings.defaultAttending = document.getElementById('defaultAttending').value;
+  settings.defaultLocation = document.getElementById('defaultLocation').value;
+  settings.sheetName = document.getElementById('sheetName').value.trim() || 'IP Fellowship Log';
+  settings.appsScriptUrl = normalizeAppsScriptUrl(document.getElementById('appsScriptUrl').value);
+  // Only rewrite the field once normalization actually changed a complete URL,
+  // so typing/pasting isn't fought keystroke by keystroke.
+  const urlEl = document.getElementById('appsScriptUrl');
+  if (urlEl.value.trim() !== settings.appsScriptUrl && settings.appsScriptUrl.includes('/exec')) urlEl.value = settings.appsScriptUrl;
+  try { localStorage.setItem('ip_settings', JSON.stringify(settings)); } catch(e) {}
+  updateSaveBtnLabel();
+  updatePendingBadge();
+  backfillSyncQueue();
+}
+// Encounters saved before a URL was configured get queued once one appears.
+function backfillSyncQueue() {
+  if (!hasValidUrl()) return;
+  const queued = new Set(loadSyncQueue().map(o => o.encounterId));
+  let added = false;
+  logs.forEach(enc => {
+    if ((enc.syncState === 'local' || enc.syncState === 'pending') && enc.encounterId && !queued.has(enc.encounterId)) {
+      enqueueSync({ type: 'append', encounterId: enc.encounterId, rows: encounterRows(enc) });
+      enc.syncState = 'pending'; added = true;
+    }
+  });
+  if (added) { try { localStorage.setItem('ip_logs', JSON.stringify(logs)); } catch(e) {} processSyncQueue(false); }
+}
+
+function copyScript() {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) { showToast('Copy unavailable — select the script text manually'); return; }
+  navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(()=>showToast('Script copied!')).catch(()=>showToast('Copy failed — select manually'));
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('ip_theme', next);
+  updateThemeBtn(next);
+}
+function updateThemeBtn(theme) {
+  const btn = document.getElementById('themeBtn');
+  if (!btn) return;
+  btn.innerHTML = theme === 'dark'
+    ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+    : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+}
+
+function showScreen(name) {
+  const screen = document.getElementById('screen-' + name);
+  const nav = document.querySelector('[data-screen="' + name + '"]');
+  if (!screen || !nav) return;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  screen.classList.add('active');
+  nav.classList.add('active');
+  if (name === 'log') document.getElementById('encDate').value = todayStr();
+  if (name === 'history') renderLog();
+  syncMirrors();
+  if (name === 'stats') renderStats();
+}
+
+function toggleProc(card) {
+  const proc = card.dataset.proc;
+  const selected = !selectedProcs.has(proc);
+  setProcSelected(proc, selected);
+  updateSelectionBar();
+}
+
+function setProcSelected(proc, selected) {
+  document.querySelectorAll('.proc-card[data-proc="' + CSS.escape(proc) + '"]').forEach(card => {
+    card.classList.toggle('selected', selected);
+    const check = card.querySelector('.proc-card-check');
+    if (check) check.style.opacity = selected ? '1' : '0';
+  });
+  if (selected) selectedProcs.add(proc); else selectedProcs.delete(proc);
+}
+
+function clearSelection() {
+  Array.from(selectedProcs).forEach(proc => setProcSelected(proc, false));
+  selectedProcs.clear();
+  updateSelectionBar();
+}
+
+
+function syncMirrors() {
+  const procedures = new Set(Array.from(document.querySelectorAll('.proc-card')).map(c => c.dataset.proc));
+  procedures.forEach(proc => {
+    const isSelected = selectedProcs.has(proc);
+    document.querySelectorAll('.proc-card[data-proc="' + CSS.escape(proc) + '"]').forEach(card => {
+      card.classList.toggle('selected', isSelected);
+      const check = card.querySelector('.proc-card-check');
+      if (check) check.style.opacity = isSelected ? '1' : '0';
+    });
+  });
+}
+
+function updateSelectionBar() {
+  syncMirrors();
+  const bar = document.getElementById('selectionBar');
+  const chipsEl = document.getElementById('selectionChips');
+  const countEl = document.getElementById('selectionCount');
+  if (selectedProcs.size === 0) { bar.classList.remove('visible'); return; }
+  bar.classList.add('visible');
+  countEl.textContent = selectedProcs.size;
+  chipsEl.innerHTML = [...selectedProcs].map(p => `<span class="chip">${escapeHtml(p)}</span>`).join('');
+}
+
+function updateSaveBtnLabel() {
+  const btn = document.getElementById('saveBtn');
+  if (!btn) return;
+  const hasScript = hasValidUrl();
+  btn.innerHTML = hasScript
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Save &amp; sync to Sheets'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Save encounter';
+}
+
+function updateRepeatBtn() {
+  const btn = document.getElementById('repeatBtn');
+  if (btn) btn.style.display = logs.length > 0 ? 'inline-flex' : 'none';
+}
+
+function repeatLast() {
+  if (logs.length === 0) return;
+  const last = logs[logs.length-1];
+  clearSelection();
+  const skipped = [];
+  (last.procedures || []).forEach(p => {
+    const card = document.querySelector('[data-proc="' + CSS.escape(p.name) + '"]');
+    if (card) setProcSelected(p.name, true); else skipped.push(p.name);
+  });
+  setSelectValue(document.getElementById('encAttending'), last.attending || '');
+  if (last.location) document.getElementById('encLocation').value = last.location;
+  document.getElementById('encInitials').value = '';
+  document.getElementById('encMRN').value = '';
+  document.getElementById('encNotes').value = '';
+  document.getElementById('encDate').value = todayStr();
+  updateSelectionBar();
+  showToast(skipped.length ? 'Pre-filled (no longer available: ' + skipped.join(', ') + ')' : 'Last encounter pre-filled');
+}
+
+
+// ── SYNC QUEUE ──
+// Encounters save locally first and reset the form immediately; sync runs in
+// the background. The server dedupes by Encounter ID + Procedure, so retrying
+// a sync whose confirmation was lost cannot create duplicates.
+function loadSyncQueue() {
+  try { const q = JSON.parse(localStorage.getItem('ip_sync_queue') || '[]'); return Array.isArray(q) ? q : []; }
+  catch(e) { return []; }
+}
+function saveSyncQueue(q) { try { localStorage.setItem('ip_sync_queue', JSON.stringify(q)); } catch(e) { showToast('Storage full — export your data'); } updatePendingBadge(); }
+function updatePendingBadge() {
+  const el = document.getElementById('pendingCount');
+  if (!el) return;
+  const n = loadSyncQueue().length;
+  el.textContent = n ? `(${n})` : '';
+}
+function enqueueSync(op) {
+  op.opId = 'OP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
+  let q = loadSyncQueue();
+  if (op.type === 'delete') {
+    // A delete supersedes any queued append/update for the encounter. If the
+    // append never synced, the delete is unnecessary too.
+    const hadAppend = q.some(o => o.encounterId === op.encounterId && o.type === 'append');
+    q = q.filter(o => o.encounterId !== op.encounterId);
+    if (hadAppend) { saveSyncQueue(q); return; }
+  } else if (op.type === 'update') {
+    // An update supersedes a queued append (update = delete + append server-side).
+    q = q.filter(o => !(o.encounterId === op.encounterId && (o.type === 'update' || o.type === 'append')));
+  } else {
+    q = q.filter(o => !(o.encounterId === op.encounterId && o.type === op.type));
+  }
+  q.push(op);
+  saveSyncQueue(q);
+}
+function encounterRows(enc) {
+  return (enc.procedures || []).map(p => ({
+    encounterId: enc.encounterId, date: enc.date, initials: enc.initials || '', mrn: enc.mrn || '',
+    procedure: p.name, category: p.category, attending: enc.attending || '', location: enc.location || '',
+    role: enc.role || '', outcome: enc.outcome || '', notes: enc.notes || '', loggedAt: enc.loggedAt || ''
+  }));
+}
+// Timeout covers reading the body too, not just receiving headers.
+async function fetchTextWithTimeout(url, opts, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms || 45000);
+  try {
+    const resp = await fetch(url, Object.assign({}, opts, { signal: ctrl.signal }));
+    return await resp.text();
+  } finally { clearTimeout(timer); }
+}
+let _syncing = false;
+async function processSyncQueue(manual) {
+  if (_syncing) return;
+  if (!hasValidUrl()) {
+    if (manual) showToast('No Apps Script URL set');
+    return;
+  }
+  let q = loadSyncQueue();
+  if (!q.length) { if (manual) showToast('Nothing pending — all synced'); return; }
+  _syncing = true;
+  let okCount = 0;
+  while (q.length) {
+    const op = q[0];
+    try {
+      const text = await fetchTextWithTimeout(settings.appsScriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: op.type, sheetName: settings.sheetName, encounterId: op.encounterId, rows: op.rows || [] })
+      });
+      let json = null;
+      try { json = JSON.parse(text); } catch(e) {}
+      if (!json || json.status !== 'ok') throw new Error((json && json.message) || 'Bad response');
+      // Re-read the queue before removing this op: encounters saved/edited
+      // while this fetch was in flight enqueued ops that a stale snapshot
+      // would silently overwrite and lose.
+      saveSyncQueue(loadSyncQueue().filter(o => o.opId !== op.opId));
+      q = loadSyncQueue();
+      okCount++;
+      const enc = logs.find(e => e.encounterId === op.encounterId);
+      if (enc && !q.some(o => o.encounterId === op.encounterId)) {
+        enc.syncState = 'synced';
+        try { localStorage.setItem('ip_logs', JSON.stringify(logs)); } catch(e) {}
+      }
+    } catch(err) {
+      console.log('Sync error:', err);
+      const enc = logs.find(e => e.encounterId === op.encounterId);
+      if (enc) { enc.syncState = 'pending'; try { localStorage.setItem('ip_logs', JSON.stringify(logs)); } catch(e) {} }
+      if (manual) showToast('Sync failed: ' + String(err && err.message || err).slice(0, 100));
+      break; // keep the op queued; retry on next save, reopen, or manual sync
+    }
+  }
+  _syncing = false;
+  updatePendingBadge();
+  renderLog();
+  const left = loadSyncQueue().length;
+  if (okCount && !left) showToast('✓ Synced to Sheets');
+  else if (left) showToast(`Saved locally — ${left} sync${left!==1?'s':''} pending`);
+}
+async function testConnection() {
+  saveSettings();
+  const status = document.getElementById('syncStatus');
+  if (!settings.appsScriptUrl) { status.textContent = 'Paste your Apps Script URL first.'; return; }
+  status.textContent = 'Testing…';
+  try {
+    const json = JSON.parse(await fetchTextWithTimeout(settings.appsScriptUrl, { method: 'GET' }, 20000));
+    if (json.status === 'ok') {
+      status.textContent = `✓ Connected — Apps Script v${json.version || '?'}${json.spreadsheet ? ' → ' + json.spreadsheet : ''}${json.version >= 3 ? '' : ' (old version: paste the new script and deploy a new version)'}`;
+    } else status.textContent = 'Unexpected response: ' + JSON.stringify(json).slice(0, 120);
+  } catch(e) {
+    status.textContent = '✗ Could not reach the script. Check the URL ends in /exec and access is set to Anyone.';
+  }
+}
+window.addEventListener('online', () => processSyncQueue(false));
+
+function saveEncounter() {
+  if (selectedProcs.size === 0) { showToast('Select at least one procedure'); return; }
+  saveSettings();
+  const date = document.getElementById('encDate').value || todayStr();
+  const initials = document.getElementById('encInitials').value.trim().toUpperCase();
+  const mrn = document.getElementById('encMRN').value.trim();
+  const attending = document.getElementById('encAttending').value;
+  const location = document.getElementById('encLocation').value;
+  const role = document.getElementById('encRole').value;
+  const outcome = document.getElementById('encOutcome').value;
+  const notes = document.getElementById('encNotes').value.trim();
+  const loggedAt = localTimestamp();
+  const encounterId = 'ENC-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+
+  const procedures = [...selectedProcs].map(proc => {
+    // Prefer a real category card over the Common Procedures shortcut.
+    const cards = [...document.querySelectorAll('[data-proc="' + CSS.escape(proc) + '"]')];
+    const card = cards.find(c => c.dataset.cat !== 'Common Procedures') || cards[0];
+    return { name: proc, category: realCategoryLookup[proc] || (card ? card.dataset.cat : 'Other') };
+  });
+
+  const enc = { id: encounterId, encounterId, date, initials, mrn, attending, location, role, outcome, notes, loggedAt, procedures, syncState: 'pending' };
+  logs.push(enc);
+  try { localStorage.setItem('ip_logs', JSON.stringify(logs)); }
+  catch(e) { logs.pop(); showToast('Storage full — export and clear old data, then save again'); return; }
+
+  // Reset the form immediately so the next case can be logged right away.
+  clearSelection();
+  document.getElementById('encInitials').value = '';
+  document.getElementById('encMRN').value = '';
+  document.getElementById('encRole').value = 'Primary operator';
+  document.getElementById('encOutcome').value = '';
+  document.getElementById('encNotes').value = '';
+  document.getElementById('encDate').value = todayStr();
+  if (settings.defaultAttending) document.getElementById('encAttending').value = settings.defaultAttending;
+  if (settings.defaultLocation) document.getElementById('encLocation').value = settings.defaultLocation;
+  updateRepeatBtn();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (hasValidUrl()) {
+    enqueueSync({ type: 'append', encounterId, rows: encounterRows(enc) });
+    showToast('Saved — syncing…');
+    processSyncQueue(false);
+  } else {
+    enc.syncState = 'local';
+    try { localStorage.setItem('ip_logs', JSON.stringify(logs)); } catch(e) {}
+    showToast('Saved locally');
+  }
+}
+
+function setFilter(btn) {
+  currentFilter = btn.dataset.filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderLog();
+  syncMirrors();
+}
+
+function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderLog() {
+  const list = document.getElementById('logList');
+  const allProcs = logs.flatMap(e => e.procedures || []);
+  const filtered = currentFilter === 'All' ? logs : logs.filter(e => (e.procedures || []).some(p => p.category === currentFilter));
+  document.getElementById('procCount').textContent = allProcs.length + ' procedure' + (allProcs.length !== 1 ? 's' : '');
+  if (filtered.length === 0) { list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px 0;font-size:14px;">No procedures logged yet</div>'; return; }
+  list.innerHTML = [...filtered].reverse().map(enc => {
+    const procs = enc.procedures || [];
+    return `<div class="log-entry">
+      <div class="log-entry-header">
+        <div>
+          <div class="log-date">${escapeHtml(enc.date)}${enc.syncState==='pending'?' · ⏳ sync pending':''}</div>
+          <div class="log-attending">${escapeHtml(enc.attending || 'No attending')} · ${escapeHtml(enc.location || '')}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="log-action-btn log-edit-btn" onclick="openEditModal('${escapeHtml(enc.id)}')">Edit</button>
+          <button class="log-action-btn" onclick="deleteEncounter('${escapeHtml(enc.id)}')">Delete</button>
+        </div>
+      </div>
+      <div class="log-procs">${procs.map(p=>`<span class="proc-badge">${escapeHtml(p.name)}</span>`).join('')}</div>
+      <div class="log-meta">${enc.initials ? '<span>'+escapeHtml(enc.initials)+'</span>':''} ${enc.mrn ? '<span>MRN: '+escapeHtml(enc.mrn)+'</span>':''} ${enc.role ? '<span>'+escapeHtml(enc.role)+'</span>':''} ${enc.outcome ? '<span>'+escapeHtml(enc.outcome)+'</span>':''}</div>
+      ${enc.notes ? `<div class="log-note">${escapeHtml(enc.notes)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function deleteEncounter(id) {
+  const enc = logs.find(e => e.id === id);
+  if (!enc) return;
+  if (!confirm('Delete this encounter? It will also be removed from Google Sheets.')) return;
+  logs = logs.filter(e => e.id !== id);
+  localStorage.setItem('ip_logs', JSON.stringify(logs));
+  renderLog();
+  syncMirrors();
+  updateRepeatBtn();
+  if (enc.encounterId) {
+    // Always queue the delete, even with no URL yet — it fires once sync is
+    // configured instead of leaving a ghost row in the sheet.
+    enqueueSync({ type: 'delete', encounterId: enc.encounterId });
+    processSyncQueue(false);
+  }
+  showToast('Encounter deleted');
+}
+
+let editingId = null;
+let editingProcs = [];
+function renderEditProcs() {
+  document.getElementById('editProcList').innerHTML = editingProcs.map((p, i) =>
+    `<span class="proc-badge" style="background:var(--primary-tint);color:var(--primary);border:1.5px solid var(--primary);">${escapeHtml(p.name)} <span onclick="removeEditProc(${i})" style="cursor:pointer;font-weight:700;margin-left:4px;">×</span></span>`
+  ).join('') || '<span style="color:var(--muted);font-size:13px;">No procedures — saving will remove this encounter\'s rows from Sheets</span>';
+}
+function removeEditProc(i) { editingProcs.splice(i, 1); renderEditProcs(); }
+
+function openEditModal(id) {
+  const enc = logs.find(e => e.id === id);
+  if (!enc) return;
+  editingId = id;
+  document.getElementById('editDate').value = enc.date || '';
+  document.getElementById('editInitials').value = enc.initials || '';
+  document.getElementById('editMRN').value = enc.mrn || '';
+  setSelectValue(document.getElementById('editAttending'), enc.attending || '');
+  setSelectValue(document.getElementById('editLocation'), enc.location || 'Bronchoscopy suite');
+  setSelectValue(document.getElementById('editRole'), enc.role || 'Primary operator');
+  setSelectValue(document.getElementById('editOutcome'), enc.outcome || '');
+  document.getElementById('editNotes').value = enc.notes || '';
+  editingProcs = (enc.procedures || []).map(p => ({ name: p.name, category: p.category }));
+  renderEditProcs();
+  document.getElementById('editModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEditModal(e) {
+  if (e && e.target !== document.getElementById('editModal')) return;
+  document.getElementById('editModal').classList.remove('open');
+  document.body.style.overflow = '';
+  editingId = null;
+}
+
+function saveEdit() {
+  if (!editingId) return;
+  const idx = logs.findIndex(e => e.id === editingId);
+  if (idx === -1) return;
+  logs[idx].date = document.getElementById('editDate').value || logs[idx].date;
+  logs[idx].initials = document.getElementById('editInitials').value.trim().toUpperCase();
+  logs[idx].procedures = editingProcs.slice();
+  logs[idx].mrn = document.getElementById('editMRN').value.trim();
+  logs[idx].attending = document.getElementById('editAttending').value;
+  logs[idx].location = document.getElementById('editLocation').value;
+  logs[idx].role = document.getElementById('editRole').value;
+  logs[idx].outcome = document.getElementById('editOutcome').value;
+  logs[idx].notes = document.getElementById('editNotes').value.trim();
+  if (logs[idx].encounterId) {
+    enqueueSync({ type: 'update', encounterId: logs[idx].encounterId, rows: encounterRows(logs[idx]) });
+    logs[idx].syncState = 'pending';
+  } else {
+    logs[idx].syncState = 'local';
+  }
+  try { localStorage.setItem('ip_logs', JSON.stringify(logs)); } catch(e) { showToast('Storage full — export your data'); }
+  processSyncQueue(false);
+  document.getElementById('editModal').classList.remove('open');
+  document.body.style.overflow = '';
+  editingId = null;
+  renderLog();
+  syncMirrors();
+  showToast('Encounter updated');
+}
+
+// ── STATS ──
+function renderStats() {
+  const allProcs = logs.flatMap(e =>
+    (e.procedures||[]).map(p => ({ ...p, date: e.date, attending: e.attending, loggedAt: e.loggedAt }))
+  );
+  const total = allProcs.length;
+  document.getElementById('statTotal').textContent = total;
+
+  // By category
+  const cats = { Bronchoscopy: 0, Airway: 0, 'Airway Management': 0, Pleural: 0, 'Ablative Therapy': 0, 'Endobronchial Imaging': 0 };
+  allProcs.forEach(p => { if (cats[p.category] !== undefined) cats[p.category]++; else cats['Other'] = (cats['Other']||0)+1; });
+  const maxCat = Math.max(...Object.values(cats), 1);
+  document.getElementById('statsByCategory').innerHTML = Object.entries(cats).map(([cat,cnt]) =>
+    `<div class="stat-cat-row">
+      <div class="stat-cat-name">${escapeHtml(cat)}</div>
+      <div class="stat-bar-wrap"><div class="stat-bar-fill" style="width:${Math.round(cnt/maxCat*100)}%"></div></div>
+      <div class="stat-cat-count">${cnt}</div>
+    </div>`
+  ).join('');
+
+  // By procedure
+  const byProc = {};
+  allProcs.forEach(p => { byProc[p.name] = (byProc[p.name]||0)+1; });
+  const sortedProcs = Object.entries(byProc).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('statsByProc').innerHTML = total === 0
+    ? '<div style="color:var(--muted);font-size:14px;padding:8px 0;">No data yet</div>'
+    : sortedProcs.map(([name,cnt]) =>
+        `<div class="stat-proc-row"><span class="stat-proc-name">${escapeHtml(name)}</span><span class="stat-proc-count">${cnt}</span></div>`
+      ).join('');
+
+  // By attending
+  const byAtt = {};
+  allProcs.forEach(p => {
+    const att = p.attending || 'Unspecified';
+    if (!byAtt[att]) byAtt[att] = { total:0, procs:{} };
+    byAtt[att].total++;
+    byAtt[att].procs[p.name] = (byAtt[att].procs[p.name]||0)+1;
+  });
+  const sortedAtts = Object.entries(byAtt).sort((a,b)=>b[1].total-a[1].total);
+  document.getElementById('statsByAttending').innerHTML = total === 0
+    ? '<div style="color:var(--muted);font-size:14px;padding:8px 0;">No data yet</div>'
+    : sortedAtts.map(([att,d]) => {
+        const top = Object.entries(d.procs).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,c])=>`${n} (${c})`).join(', ');
+        return `<div class="stat-att-row">
+          <div><div class="stat-att-name">${escapeHtml(att)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(top)}</div></div>
+          <div class="stat-att-count">${d.total}</div>
+        </div>`;
+      }).join('');
+
+  // By month
+  const byMonth = {};
+  allProcs.forEach(p => {
+    const m = (p.date||'').slice(0,7);
+    if (/^\d{4}-\d{2}$/.test(m)) byMonth[m] = (byMonth[m]||0)+1;
+  });
+  const sortedMonths = Object.entries(byMonth).sort((a,b)=>a[0].localeCompare(b[0]));
+  const maxMonth = Math.max(...Object.values(byMonth), 1);
+  document.getElementById('statsByMonth').innerHTML = sortedMonths.length === 0
+    ? '<div style="color:var(--muted);font-size:14px;padding:8px 0;">No data yet</div>'
+    : sortedMonths.map(([m,cnt]) => {
+        const label = new Date(m+'-02').toLocaleDateString('en-US',{month:'short',year:'2-digit'});
+        const pct = Math.max(Math.round(cnt/maxMonth*100), 8);
+        return `<div class="month-bar-row">
+          <div class="month-label">${label}</div>
+          <div class="month-bar-wrap"><div class="month-bar-fill" style="width:${pct}%"><span class="month-bar-num">${cnt}</span></div></div>
+        </div>`;
+      }).join('');
+}
+
+// ── EXPORT ──
+function localTimestamp() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function exportCSV() {
+  const allProcs = logs.flatMap(e =>
+    (e.procedures||[]).map(p => [e.encounterId||'', e.date||'', e.initials||'', e.mrn||'', p.name||'', p.category||'', e.attending||'', e.location||'', e.role||'', e.outcome||'', e.notes||'', e.loggedAt||''])
+  );
+  const header = ['Encounter ID','Date','Initials','MRN','Procedure','Category','Attending','Location','Role','Outcome','Notes','Logged At'];
+  const csv = '\ufeff' + [header, ...allProcs].map(r => r.map(v => {
+    let t = String(v == null ? '' : v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t; // formula-injection guard
+    return '"' + t.replace(/"/g,'""') + '"';
+  }).join(',')).join('\r\n');
+  downloadFile('ip-logbook.csv', csv, 'text/csv');
+  showToast('CSV downloaded');
+}
+
+function exportXLSX() {
+  if (typeof XLSX === 'undefined') { showToast('SheetJS not loaded — check internet connection'); return; }
+  const wb = XLSX.utils.book_new();
+  const HEADERS = ['Encounter ID','Date','Initials','MRN','Procedure','Category','Attending','Location','Role','Outcome','Notes','Logged At'];
+
+  const allRows = logs.flatMap(e =>
+    (e.procedures||[]).map(p => ({
+      'Encounter ID': e.encounterId||'', Date: e.date, Initials: e.initials||'', MRN: e.mrn||'',
+      Procedure: p.name, Category: p.category, Attending: e.attending||'',
+      Location: e.location||'', Role: e.role||'', Outcome: e.outcome||'',
+      Notes: e.notes||'', 'Logged At': e.loggedAt||''
+    }))
+  );
+
+  // Sheet 1: All
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allRows, {header:HEADERS}), 'All Procedures');
+
+  // Sheets 2-5: By category
+  ['Bronchoscopy','Airway','Airway Management','Pleural','Ablative Therapy','Endobronchial Imaging'].forEach(cat => {
+    const rows = allRows.filter(r => r.Category === cat);
+    const safeName = cat.slice(0,31);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{}], {header:HEADERS}), safeName);
+  });
+
+  // By Initials sheet
+  const initialsGroups = {};
+  allRows.forEach(r => {
+    const key = r.Initials || 'Unknown';
+    if (!initialsGroups[key]) initialsGroups[key] = [];
+    initialsGroups[key].push(r);
+  });
+  const initialsRows = Object.entries(initialsGroups).sort((a,b) => a[0].localeCompare(b[0])).flatMap(([ini, rows]) => rows);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(initialsRows.length ? initialsRows : [{}], {header:HEADERS}), 'By Initials');
+
+  // By Attending sheets
+  const attGroups = {};
+  allRows.forEach(r => {
+    const att = r.Attending || 'Unspecified';
+    if (!attGroups[att]) attGroups[att] = [];
+    attGroups[att].push(r);
+  });
+  const usedSheetNames = new Set(wb.SheetNames);
+  Object.entries(attGroups).sort((a,b) => a[0].localeCompare(b[0])).forEach(([att,rows]) => {
+    let safeName = ('Att_'+att).slice(0,31).replace(/[\\\/*?\[\]:]/g,'_');
+    let n = 2;
+    while (usedSheetNames.has(safeName)) safeName = safeName.slice(0,28) + '_' + (n++);
+    usedSheetNames.add(safeName);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows, {header:HEADERS}), safeName);
+  });
+
+  // Monthly Summary
+  const monthly = {};
+  const procNames = [...new Set(allRows.map(r=>r.Procedure))].sort();
+  allRows.forEach(r => {
+    const m = (r.Date||'').slice(0,7);
+    if (!m) return;
+    if (!monthly[m]) { monthly[m] = {Month:m}; procNames.forEach(p=>monthly[m][p]=0); monthly[m].TOTAL=0; }
+    if (monthly[m][r.Procedure] !== undefined) monthly[m][r.Procedure]++;
+    monthly[m].TOTAL++;
+  });
+  const summaryRows = Object.values(monthly).sort((a,b)=>a.Month.localeCompare(b.Month));
+  const summaryHeaders = ['Month',...procNames,'TOTAL'];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows.length ? summaryRows : [{}], {header:summaryHeaders}), 'Monthly Summary');
+
+  XLSX.writeFile(wb, 'ip-logbook.xlsx');
+  showToast('Excel file downloaded');
+}
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], {type:mime});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function clearAllData() {
+  const pending = loadSyncQueue().length;
+  if (!confirm('Delete all locally stored procedures? This cannot be undone.' + (pending ? ' ' + pending + ' pending sync(s) will also be discarded and will NOT be sent to Sheets.' : ''))) return;
+  logs = [];
+  localStorage.removeItem('ip_logs');
+  localStorage.removeItem('ip_sync_queue');
+  updatePendingBadge();
+  renderLog();
+  syncMirrors();
+  updateRepeatBtn();
+  showToast('All data cleared');
+}
+
+let _toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
