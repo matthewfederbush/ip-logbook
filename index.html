@@ -1273,6 +1273,7 @@ async function processSyncQueue(manual) {
   if (!q.length) { if (manual) showToast('Nothing pending — all synced'); return; }
   _syncing = true;
   let okCount = 0;
+  let lastError = null;
   while (q.length) {
     const op = q[0];
     try {
@@ -1299,7 +1300,9 @@ async function processSyncQueue(manual) {
       console.log('Sync error:', err);
       const enc = logs.find(e => e.encounterId === op.encounterId);
       if (enc) { enc.syncState = 'pending'; try { localStorage.setItem('ip_logs', JSON.stringify(logs)); } catch(e) {} }
-      if (manual) showToast('Sync failed: ' + String(err && err.message || err).slice(0, 100));
+      lastError = String(err && err.message || err);
+      const st = document.getElementById('syncStatus');
+      if (st) st.textContent = 'Last sync error: ' + lastError;
       break; // keep the op queued; retry on next save, reopen, or manual sync
     }
   }
@@ -1308,6 +1311,7 @@ async function processSyncQueue(manual) {
   renderLog();
   const left = loadSyncQueue().length;
   if (okCount && !left) showToast('✓ Synced to Sheets');
+  else if (left && lastError) showToast('Sync failed: ' + lastError.slice(0, 110));
   else if (left) showToast(`Saved locally — ${left} sync${left!==1?'s':''} pending`);
 }
 async function testConnection() {
